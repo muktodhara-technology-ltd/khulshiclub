@@ -225,6 +225,9 @@ function AvatarDropdown({ member, onNavigate, onLogout }: { member: Member; onNa
     <div style={{ position: 'relative', flexShrink: 0 }}>
       <button
         onClick={() => setOpen((v) => !v)}
+        aria-label="Account menu"
+        aria-expanded={open}
+        title={`${member.name} · ${member.memberNo}`}
         style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 12px 6px 6px', borderRadius: 999, background: open ? T.surface100 : T.surface0, border: `1px solid ${open ? T.ink200 : T.ink100}`, cursor: 'pointer', flexShrink: 0, transition: 'background 140ms, border-color 140ms' }}
         onMouseEnter={(e) => { if (!open) { const el = e.currentTarget as HTMLElement; el.style.background = T.surface50; el.style.borderColor = T.ink200 } }}
         onMouseLeave={(e) => { if (!open) { const el = e.currentTarget as HTMLElement; el.style.background = T.surface0; el.style.borderColor = T.ink100 } }}
@@ -241,10 +244,6 @@ function AvatarDropdown({ member, onNavigate, onLogout }: { member: Member; onNa
             style={{ display: 'none', position: 'absolute', right: -1, bottom: -1, width: 11, height: 11, borderRadius: '50%', background: member.accountActive && member.status === 'Active' ? T.green : T.brand, border: '2px solid #FFFFFF' }}
           />
         </div>
-        <div style={{ lineHeight: 1, display: 'none', textAlign: 'left' }} id="portal-avatar-name">
-          <div style={{ fontFamily: 'CKCL', fontSize: 13, fontWeight: 600, color: T.ink900 }}>{member.name.split(' ')[0]}</div>
-          <div style={{ fontFamily: 'CKCL', fontSize: 10, color: T.ink400 }}>{member.memberNo}</div>
-        </div>
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={T.ink200} strokeWidth="2.5" style={{ transition: 'transform 160ms', transform: open ? 'rotate(180deg)' : 'rotate(0deg)', flexShrink: 0 }}><polyline points="6 9 12 15 18 9"/></svg>
       </button>
 
@@ -253,7 +252,7 @@ function AvatarDropdown({ member, onNavigate, onLogout }: { member: Member; onNa
           <div style={{ position: 'fixed', inset: 0, zIndex: 98 }} onClick={() => setOpen(false)}/>
           <div style={{ position: 'absolute', top: 'calc(100% + 8px)', right: 0, zIndex: 99, width: 240, background: T.surface0, borderRadius: 14, border: `1px solid ${T.ink100}`, boxShadow: '0 8px 32px rgba(14,17,22,0.12), 0 2px 8px rgba(14,17,22,0.06)', overflow: 'hidden' }}>
             <div style={{ padding: '14px 16px', borderBottom: `1px solid ${T.ink100}`, display: 'flex', alignItems: 'center', gap: 10 }}>
-              <div style={{ width: 40, height: 40, borderRadius: 6, border: `2px solid ${T.brass}`, overflow: 'hidden', flexShrink: 0 }}>
+              <div style={{ width: 40, height: 40, borderRadius: '50%', border: `2px solid ${T.brass}`, overflow: 'hidden', flexShrink: 0 }}>
                 <PersonPortrait src={member.photo} name={member.name} initialSize="16px" captionOverlay={false} />
               </div>
               <div style={{ minWidth: 0 }}>
@@ -730,8 +729,8 @@ function MembershipCard({ member, onOpen }: { member: Member; onOpen?: () => voi
             <PersonPortrait src={member.photo} name={member.name} initialSize="9cqw" captionOverlay={false} />
           </div>
 
-          {/* Fields packed with a small even gap (not spread) so all six always fit inside the card */}
-          <div style={{ flex: 1, minWidth: 0, minHeight: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '1.6cqw' }}>
+          {/* Fields spread from the photo's top edge to its bottom edge, as on the membership process cards */}
+          <div style={{ flex: 1, minWidth: 0, minHeight: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
             <CardField label="Name">
               <span style={{ fontSize: 'min(4.25cqw,17px)', letterSpacing: '0.02em', textTransform: 'uppercase' }}>{member.cardName}</span>
             </CardField>
@@ -3185,7 +3184,6 @@ export default function MemberPortalPage({
           #portal-shell { grid-template-columns:minmax(0,1fr) !important; }
           #portal-sidebar-desktop { display:none !important; }
         }
-        @media (min-width:480px) { #portal-avatar-name { display:block !important; } }
         @media (max-width:479px) { #portal-search-btn { display:none !important; } }
 
         /* Dashboard: centre column + 360px ad rail; rail drops below the content under 1280px */

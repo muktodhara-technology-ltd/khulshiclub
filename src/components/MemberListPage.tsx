@@ -11,6 +11,8 @@ export type Member = {
   designation: string
   company: string
   tier: MemberTier
+  /** Empty unless the club shows member no on the website (ERP → Club settings). */
+  memberNo: string
   avatar: string | null
 }
 
@@ -21,6 +23,7 @@ function toMember(m: DirectoryMember): Member {
     designation: m.designation || m.profession || '',
     company: m.company || '',
     tier: m.membership_type || 'Member',
+    memberNo: m.member_no || '',
     avatar: m.photo_url ?? null,
   }
 }
@@ -36,8 +39,8 @@ function tierStyle(tier: string): { bg: string; color: string } {
 }
 
 // ─── Avatar ────────────────────────────────────────────────────────────────────
-/** Same portrait shape as the Home committee cards (height = width × 1.35). */
-const PORTRAIT_RATIO = 1.35
+/** Passport photo shape: 35 × 45 mm (height = width × 45/35). */
+const PORTRAIT_RATIO = 45 / 35
 
 /** Mobile list photo: portrait card as tall as the text block beside it (name + company + tier). */
 function MatchHeightAvatar({ src, name }: { src: string | null; name: string }) {
@@ -67,7 +70,8 @@ function Avatar({ src, name, size = 72, height, fill = false }: { src: string | 
       style={{
         // fill: take the parent's size (mobile list sizes the parent to the text block)
         width: fill ? '100%' : size,
-        height: fill ? '100%' : (height ?? size),
+        // Passport shape unless a height is given
+        height: fill ? '100%' : (height ?? Math.round(size * PORTRAIT_RATIO)),
         borderRadius: 8,
         border: '1px solid rgba(185,139,67,0.45)',
         boxShadow: '0 4px 12px rgba(14,17,22,0.06)',
@@ -81,7 +85,7 @@ function Avatar({ src, name, size = 72, height, fill = false }: { src: string | 
       }}
     >
       {src ? (
-        <img src={src} alt={name} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+        <img src={src} alt={name} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center top', display: 'block' }} />
       ) : (
         <span
           style={{
@@ -95,6 +99,19 @@ function Avatar({ src, name, size = 72, height, fill = false }: { src: string | 
           {initials}
         </span>
       )}
+    </div>
+  )
+}
+
+/** One line of text that ends in "…" when it does not fit. */
+const ONE_LINE: React.CSSProperties = { fontFamily: 'CKCL', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', width: '100%' }
+
+/** Member no under the type chip. The API sends it only when the club turns it on. */
+function MemberNo({ value, fontSize = 11, marginTop = 0 }: { value: string; fontSize?: number; marginTop?: number }) {
+  if (!value) return null
+  return (
+    <div style={{ fontFamily: 'CKCL', fontWeight: 500, fontSize, color: '#5C6673', letterSpacing: '0.04em', marginTop, whiteSpace: 'nowrap' }}>
+      {value}
     </div>
   )
 }
@@ -138,62 +155,48 @@ function MemberGridCard({ member }: { member: Member }) {
       </div>
 
       <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
-        <Avatar src={member.avatar} name={member.name} size={72} />
-
-        {/* Tier chip */}
-        <div
-          style={{
-            fontFamily: 'CKCL',
-            fontWeight: 500,
-            fontSize: 9,
-            letterSpacing: '0.08em',
-            color: style.color,
-            background: style.bg,
-            border: `1px solid ${style.color}40`,
-            borderRadius: 999,
-            padding: '4px 10px',
-          }}
-        >
-          {member.tier.toUpperCase()}
+        {/* Passport photo shape (35 × 45): 91 × 117 px; narrow phones (2 cards per row) get 84 × 108 */}
+        <div className="w-[84px] h-[108px] sm:w-[91px] sm:h-[117px]" style={{ flexShrink: 0 }}>
+          <Avatar src={member.avatar} name={member.name} size={88} fill />
         </div>
 
-        {/* Name */}
-        <div
-          style={{
-            fontFamily: 'CKCL',
-            fontWeight: 600,
-            fontSize: 16,
-            color: '#0E1116',
-            lineHeight: 1.2,
-            letterSpacing: '-0.01em',
-            textAlign: 'center',
-            overflowWrap: 'anywhere',
-          }}
-        >
-          {member.name}
-        </div>
-
-        {/* Company · Designation */}
-        <div style={{ textAlign: 'center' }}>
+        {/* Tier chip, member no under it */}
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
           <div
             style={{
               fontFamily: 'CKCL',
-              fontSize: 12,
-              color: '#5C6673',
-              lineHeight: 1.4,
+              fontWeight: 500,
+              fontSize: 9,
+              letterSpacing: '0.08em',
+              color: style.color,
+              background: style.bg,
+              border: `1px solid ${style.color}40`,
+              borderRadius: 999,
+              padding: '4px 10px',
             }}
           >
-            {member.company}
+            {member.tier.toUpperCase()}
           </div>
-          <div
-            style={{
-              fontFamily: 'CKCL',
-              fontSize: 11,
-              color: '#A8B0BB',
-              marginTop: 2,
-            }}
-          >
-            {member.designation}
+          <MemberNo value={member.memberNo} />
+        </div>
+
+        {/* Name, company, designation: one line each at a fixed height, so every card lines up.
+            Long text ends in "…"; hovering shows it in full. Empty fields keep their line. */}
+        <div style={{ width: '100%', textAlign: 'center' }}>
+          {/* Name: up to two lines in a fixed two-line box (short names sit in the middle) */}
+          <div style={{ height: 40, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <div
+              title={member.name}
+              style={{ fontFamily: 'CKCL', fontWeight: 600, fontSize: 16, lineHeight: '20px', color: '#0E1116', letterSpacing: '-0.01em', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', overflowWrap: 'anywhere' }}
+            >
+              {member.name || '\u00a0'}
+            </div>
+          </div>
+          <div title={member.company || undefined} style={{ ...ONE_LINE, fontSize: 12, lineHeight: '17px', height: 17, color: '#5C6673', marginTop: 6 }}>
+            {member.company || '\u00a0'}
+          </div>
+          <div title={member.designation || undefined} style={{ ...ONE_LINE, fontSize: 11, lineHeight: '15px', height: 15, color: '#A8B0BB', marginTop: 2 }}>
+            {member.designation || '\u00a0'}
           </div>
         </div>
       </div>
@@ -282,7 +285,7 @@ function MemberListView({
           >
           {/* Mobile list (1 per row): name → company → Founding/Director tier under company */}
           <div className="flex md:hidden items-start gap-3" style={{ padding: '14px 16px' }}>
-            {/* Square photo: width = height = name + company + tier block */}
+            {/* Passport photo as tall as the name + company + tier block */}
             <MatchHeightAvatar src={m.avatar} name={m.name} />
             <div style={{ minWidth: 0, flex: 1 }}>
               <div style={{ fontFamily: 'CKCL', fontWeight: 600, fontSize: 14, color: '#0E1116', lineHeight: 1.3, marginBottom: 4 }}>
@@ -314,6 +317,7 @@ function MemberListView({
                   {m.tier.toUpperCase()}
                 </div>
               ) : null}
+              <MemberNo value={m.memberNo} marginTop={4} />
             </div>
           </div>
 
@@ -351,6 +355,7 @@ function MemberListView({
               >
                 {m.tier.toUpperCase()}
               </span>
+              <MemberNo value={m.memberNo} fontSize={11} marginTop={6} />
             </div>
             {/* Company */}
             <div
